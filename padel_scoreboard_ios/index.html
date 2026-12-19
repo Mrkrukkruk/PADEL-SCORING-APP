@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b19">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Padel Score">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Padel Scoreboard</title>
+<style>
+:root{color-scheme:dark;--bg:#101b19;--panel:#1c2b27;--tile:#263832;--lime:#d1ff62;--muted:#aabbb4;--red:#ff5555}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;min-height:100vh;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));}
+.app{max-width:680px;margin:auto}
+header{text-align:center;margin:8px 0 22px}
+h1{font-size:27px;letter-spacing:1.7px;margin:0;color:var(--lime)}
+.sub{font-size:11px;color:var(--muted);letter-spacing:1.5px;margin-top:6px}
+.panel{background:var(--panel);border-radius:18px;padding:16px;margin:12px 0}
+.label{display:block;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:1px;margin-bottom:9px}
+select,input{width:100%;min-width:0;background:var(--tile);color:white;border:1px solid #43534c;border-radius:10px;padding:12px;font-size:16px;outline:none}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.switch button,.action{background:var(--tile);color:white;border:1px solid #43534c;border-radius:10px;padding:13px 8px;font-weight:750;font-size:13px}
+.switch button.active{background:var(--lime);color:#17231d;border-color:var(--lime)}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{background:var(--tile);border:2px solid transparent;border-radius:15px;padding:12px 10px;min-width:0;text-align:center;transition:.15s}
+.team.serving{background:#572d2d;border-color:var(--red)}
+.serving-tag{height:22px;color:#ffaaaa;font-size:11px;font-weight:900;letter-spacing:.6px}
+.waiting-tag{height:22px;color:#91a49b;font-size:11px;font-weight:800}
+.team input{text-align:center;font-weight:750;font-size:14px;padding:10px 5px}
+.score{font-size:clamp(44px,13vw,68px);font-weight:850;color:var(--lime);line-height:1.2;margin:13px 0}
+.team.serving .score{color:#ff7777}
+.serve-count{height:17px;font-size:11px;color:#ffb0b0;font-weight:800}
+.point{width:100%;border:0;border-radius:10px;background:var(--lime);color:#17231d;font-size:15px;font-weight:900;padding:15px 5px;margin-top:7px;touch-action:manipulation}
+.point:disabled{opacity:.45}
+.status{text-align:center;font-weight:850;font-size:17px;margin-top:15px;color:var(--lime)}
+.muted{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
+.progress{height:9px;background:#46534b;border-radius:20px;overflow:hidden;margin:12px 0 3px}
+.bar{height:100%;width:0;background:var(--lime);transition:width .2s}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
+.stat{background:var(--tile);border-radius:12px;padding:13px}
+.stat strong{display:block;font-size:28px;color:var(--lime)}
+.stat span{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.5px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.action{font-size:14px;padding:15px}
+.action.reset{background:#693b35;border-color:#693b35}
+.note{text-align:center;color:#82958c;font-size:11px;line-height:1.5;margin:18px 8px}
+.winner{color:var(--lime)}
+.hidden{display:none!important}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.98)}
+@media(min-width:600px){body{padding-top:30px}.panel{padding:20px}.team{padding:18px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><h1>PADEL SCOREBOARD</h1><div class="sub">MATCH CONTROL SYSTEM</div></header>
+
+<section class="panel">
+  <span class="label">SCORING FORMAT</span>
+  <div class="switch">
+    <button id="raceMode" class="active" type="button">RACE TO 24</button>
+    <button id="regularMode" type="button">REGULAR 15–40</button>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="teams">
+    <article class="team serving" id="teamCardA">
+      <div class="serving-tag" id="tagA">● SERVING</div>
+      <input id="nameA" aria-label="Team A name" value="TEAM A" maxlength="24">
+      <div class="score" id="scoreA">13</div>
+      <div class="serve-count" id="serveA">SERVE 3 / 4</div>
+      <button class="point" id="pointA" type="button">+ POINT</button>
+    </article>
+    <article class="team" id="teamCardB">
+      <div class="waiting-tag" id="tagB">WAITING</div>
+      <input id="nameB" aria-label="Team B name" value="TEAM B" maxlength="24">
+      <div class="score" id="scoreB">11</div>
+      <div class="serve-count" id="serveB"></div>
+      <button class="point" id="pointB" type="button">+ POINT</button>
+    </article>
+  </div>
+  <div class="status" id="status">MATCH IN PROGRESS</div>
+  <div id="raceSummary">
+    <div class="progress"><div class="bar" id="progressBar"></div></div>
+    <div class="muted" id="combined">COMBINED POINTS: 24 / 24</div>
+  </div>
+</section>
+
+<section class="panel hidden" id="regularStats">
+  <div class="stats">
+    <div class="stat"><strong id="gamesA">0</strong><span>TEAM A GAMES</span></div>
+    <div class="stat"><strong id="gamesB">0</strong><span>TEAM B GAMES</span></div>
+    <div class="stat"><strong id="setsA">0</strong><span>TEAM A SETS</span></div>
+    <div class="stat"><strong id="setsB">0</strong><span>TEAM B SETS</span></div>
+  </div>
+  <div class="muted" id="regularNote">Serve changes after each completed game.</div>
+</section>
+
+<section class="panel">
+  <div class="actions">
+    <button class="action" id="undo" type="button">↶ UNDO</button>
+    <button class="action reset" id="reset" type="button">RESET MATCH</button>
+  </div>
+</section>
+<p class="note">RACE TO 24: First team to score more than half of 24 combined points wins. If tied 12–12, the next point wins.<br>REGULAR: Standard 15–30–40, deuce and advantage; first to 6 games by 2 wins a set; best of 3 sets. A 6–6 set uses a 7-point tiebreak.<br>Red highlight indicates the serving team.</p>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let mode = "24";
+  const fresh = () => ({pA:0,pB:0,gA:0,gB:0,sA:0,sB:0,server:"A",serveCount:0,winner:null,tiebreak:false,tA:0,tB:0,tieServerCount:0});
+  let state = {...fresh(),pA:13,pB:11,serveCount:2};
+  let history = [];
+  const clone = x => JSON.parse(JSON.stringify(x));
+  const name = t => ($("name"+t).value.trim() || "TEAM "+t);
+  function save(){history.push(clone(state));if(history.length>150)history.shift();}
+  function regularPoints(){
+    const a=state.pA,b=state.pB;
+    if(state.tiebreak) return [state.tA,state.tB];
+    if(a>=3&&b>=3){if(a===b)return ["40","40"];return a>b?["AD","40"]:["40","AD"];}
+    const scores=[0,15,30,40];return [scores[Math.min(a,3)],scores[Math.min(b,3)]];
+  }
+  function switchServer(){state.server=state.server==="A"?"B":"A";}
+  function scorePoint(team){
+    if(state.winner)return;
+    save();
+    if(mode==="24"){
+      if(team==="A")state.pA++;else state.pB++;
+      state.serveCount++;
+      if(state.pA+state.pB>=24 && state.pA!==state.pB) state.winner=state.pA>state.pB?"A":"B";
+      if(state.serveCount>=4){switchServer();state.serveCount=0;}
+    }else if(state.tiebreak){
+      if(team==="A")state.tA++;else state.tB++;
+      state.tieServerCount++;
+      if(state.tieServerCount===1 || state.tieServerCount%2===1) switchServer();
+      if(Math.max(state.tA,state.tB)>=7 && Math.abs(state.tA-state.tB)>=2){
+        const setWinner=state.tA>state.tB?"A":"B";
+        finishSet(setWinner);
+      }
+    }else{
+      if(team==="A")state.pA++;else state.pB++;
+      if(Math.max(state.pA,state.pB)>=4 && Math.abs(state.pA-state.pB)>=2){
+        if(team==="A")state.gA++;else state.gB++;
+        state.pA=0;state.pB=0;
+        switchServer();
+        if(state.gA===6 && state.gB===6){
+          state.tiebreak=true;state.tA=0;state.tB=0;state.tieServerCount=0;
+        }else if(Math.max(state.gA,state.gB)>=6 && Math.abs(state.gA-state.gB)>=2){
+          finishSet(state.gA>state.gB?"A":"B");
+        }
+      }
+    }
+    render();
+  }
+  function finishSet(w){
+    if(w==="A")state.sA++;else state.sB++;
+    state.gA=0;state.gB=0;state.pA=0;state.pB=0;
+    state.tiebreak=false;state.tA=0;state.tB=0;state.tieServerCount=0;
+    if(state.sA>=2)state.winner="A";
+    if(state.sB>=2)state.winner="B";
+  }
+  function render(){
+    const a=mode==="24"?state.pA:regularPoints()[0];
+    const b=mode==="24"?state.pB:regularPoints()[1];
+    $("scoreA").textContent=a;$("scoreB").textContent=b;
+    ["A","B"].forEach(t=>{
+      const serving=state.server===t;
+      $("teamCard"+t).classList.toggle("serving",serving);
+      $("tag"+t).textContent=serving?"● SERVING":"WAITING";
+      $("tag"+t).className=serving?"serving-tag":"waiting-tag";
+      $("serve"+t).textContent=serving?(mode==="24"?`SERVE ${state.serveCount+1} / 4`:state.tiebreak?"TIEBREAK SERVING":"SERVING TEAM"):"";
+      $("point"+t).disabled=!!state.winner;
+    });
+    $("raceSummary").classList.toggle("hidden",mode!=="24");
+    $("regularStats").classList.toggle("hidden",mode!=="regular");
+    $("gamesA").textContent=state.gA;$("gamesB").textContent=state.gB;
+    $("setsA").textContent=state.sA;$("setsB").textContent=state.sB;
+    $("regularNote").textContent=state.tiebreak?`TIEBREAK · ${state.tA} – ${state.tB} · first to 7 by 2`:"Serve changes after each completed game.";
+    $("progressBar").style.width=Math.min(100,(state.pA+state.pB)/24*100)+"%";
+    $("combined").textContent=`COMBINED POINTS: ${state.pA+state.pB} / 24`;
+    $("status").textContent=state.winner?`${name(state.winner)} WINS!`:"MATCH IN PROGRESS";
+    $("status").classList.toggle("winner",!!state.winner);
+    $("raceMode").classList.toggle("active",mode==="24");
+    $("regularMode").classList.toggle("active",mode==="regular");
+  }
+  function changeMode(next){
+    mode=next;state=fresh();history=[];render();
+  }
+  $("pointA").addEventListener("click",()=>scorePoint("A"));
+  $("pointB").addEventListener("click",()=>scorePoint("B"));
+  $("raceMode").addEventListener("click",()=>changeMode("24"));
+  $("regularMode").addEventListener("click",()=>changeMode("regular"));
+  $("undo").addEventListener("click",()=>{if(history.length){state=history.pop();render();}});
+  $("reset").addEventListener("click",()=>{if(confirm("Reset the entire match?")){state=fresh();history=[];render();}});
+  $("nameA").addEventListener("input",render);$("nameB").addEventListener("input",render);
+  render();
+  if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+})();
+</script>
+</body>
+</html>
